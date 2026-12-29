@@ -334,15 +334,13 @@
         </div>
 
         <div class="side-box">
-          <span class="label">Matchup Percentages</span>
-          <div class="chart-row"><span>🐴 &gt; 🏹</span><span class="chart-pct">75%</span></div>
-          <div class="chart-row"><span>🏹 &gt; 🛡️</span><span class="chart-pct">75%</span></div>
-          <div class="chart-row"><span>🛡️ &gt; 🐴</span><span class="chart-pct">75%</span></div>
-          <div class="chart-row"><span>🏹 &gt; 🐉</span><span class="chart-pct">65%</span></div>
-          <div class="chart-row"><span>🐉 &gt; ⚔️</span><span class="chart-pct">82%</span></div>
-          <div class="chart-row"><span>🐉 &gt; 🐴/🛡️</span><span class="chart-pct">68%</span></div>
+          <span id="legendTitle" class="label">Matchups (⚔️ Atk / 🛡️ Def)</span>
+          <div id="legendMoraleBadge" class="hidden" style="font-size:10px;font-weight:900;color:#0f172a;background:#facc15;border-radius:8px;padding:3px 6px;text-align:center;margin-bottom:6px;">
+            ⭐ +10% THRONE MORALE ACTIVE
+          </div>
+          <div id="legendRows"></div>
           <div style="font-size:10px;color:#94a3b8;margin-top:6px;line-height:1.35;">
-            +10% Attack • +10% ⭐ Throne
+            ⚔️ = Win % attacking • 🛡️ = Survive % defending • ⭐ Throne = +10% both
           </div>
         </div>
 

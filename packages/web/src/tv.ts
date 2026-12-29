@@ -581,6 +581,17 @@ function renderTV(): void {
     }
   }
 
+  const throneCell = state.board[THRONE.r][THRONE.c];
+  const throneEl = document.getElementById('tvThroneStatus');
+  if (throneEl) {
+    if (throneCell) {
+      const who = throneCell.owner === 0 ? '🔴' : '🔵';
+      throneEl.textContent = `⭐ Throne: ${who} ${PIECES[throneCell.id].icon} ${PIECES[throneCell.id].name} (+10% Atk & Def!)`;
+    } else {
+      throneEl.textContent = '⭐ Center Throne: Empty (+10% Atk & Def)';
+    }
+  }
+
   const logEl = document.getElementById('battleLog')!;
   logEl.innerHTML = state.log
     .slice(0, 8)

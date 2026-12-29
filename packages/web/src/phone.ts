@@ -247,6 +247,50 @@ function renderPhone(): void {
     }
   }
 
+  // Dynamic Legend: exact Attack Win % and Defend Survive % (with Throne Morale!)
+  const legendTitle = document.getElementById('legendTitle')!;
+  const legendMorale = document.getElementById('legendMoraleBadge')!;
+  const legendRows = document.getElementById('legendRows')!;
+  const offSq = { r: 0, c: 0 };
+  const oppOffSq = { r: 6, c: 6 };
+
+  const selPiece = selected ? state.board[selected.r][selected.c] : null;
+  if (selPiece && selPiece.owner === mySlot) {
+    const onThrone = selected!.r === THRONE.r && selected!.c === THRONE.c;
+    const mySq = onThrone ? THRONE : offSq;
+    legendTitle.textContent = `${PIECES[selPiece.id].icon} ${PIECES[selPiece.id].name} (⚔️ Atk / 🛡️ Def)`;
+    legendMorale.textContent = '⭐ +10% THRONE MORALE ACTIVE';
+    legendMorale.classList.toggle('hidden', !onThrone);
+    const enemyTypes = ['K', 'D', 'N', 'A', 'P', 'F'] as const;
+    legendRows.innerHTML = enemyTypes.map(eid => {
+      const atkPctVal = Math.round(getBattleBreakdown(selPiece.id, eid, mySq, oppOffSq).prob * 100);
+      const defSurviveVal = Math.round((1 - getBattleBreakdown(eid, selPiece.id, oppOffSq, mySq).prob) * 100);
+      return `<div class="chart-row">
+        <span>vs ${PIECES[eid].icon} ${PIECES[eid].name.slice(0, 6)}</span>
+        <span><span style="color:#4ade80;">⚔️${atkPctVal}%</span> <span style="color:#38bdf8;">🛡️${defSurviveVal}%</span></span>
+      </div>`;
+    }).join('');
+  } else {
+    const throneCell = state.board[THRONE.r][THRONE.c];
+    const iHoldThrone = Boolean(throneCell && throneCell.owner === mySlot);
+    legendTitle.textContent = 'Matchups (⚔️ Atk / 🛡️ Def)';
+    legendMorale.classList.toggle('hidden', !iHoldThrone);
+    if (iHoldThrone && throneCell) {
+      legendMorale.textContent = `⭐ ${PIECES[throneCell.id].icon} ON THRONE (+10% MORALE)`;
+    }
+    const corePairs: Array<[keyof typeof PIECES, keyof typeof PIECES]> = [
+      ['N', 'A'], ['A', 'P'], ['P', 'N'], ['A', 'D'], ['D', 'F'], ['D', 'N']
+    ];
+    legendRows.innerHTML = corePairs.map(([a, b]) => {
+      const atkPctVal = Math.round(getBattleBreakdown(a, b, offSq, oppOffSq).prob * 100);
+      const defSurviveVal = Math.round((1 - getBattleBreakdown(b, a, oppOffSq, offSq).prob) * 100);
+      return `<div class="chart-row">
+        <span>${PIECES[a].icon} vs ${PIECES[b].icon}</span>
+        <span><span style="color:#4ade80;">⚔️${atkPctVal}%</span> <span style="color:#38bdf8;">🛡️${defSurviveVal}%</span></span>
+      </div>`;
+    }).join('');
+  }
+
   document.getElementById('phoneRematchBtn')!.classList.toggle('hidden', state.winner === null);
 }
 
