@@ -101,12 +101,9 @@ function setTimeControl(sec: TimeControlSec): void {
 
 function canStartGame(): boolean {
   if (state.mode === 'bot') {
-    return Boolean(state.players[0].connected && state.players[0].clientId);
+    return Boolean(state.players[0].clientId);
   }
-  return Boolean(
-    state.players[0].connected && state.players[0].clientId &&
-    state.players[1].connected && state.players[1].clientId
-  );
+  return Boolean(state.players[0].clientId && state.players[1].clientId);
 }
 
 function startGame(): void {
@@ -416,7 +413,18 @@ function handlePhoneMessage(raw: string): void {
   const type = msg.type as string;
   const clientId = String(msg.clientId || '');
 
-  if (type === 'join') {
+  if (clientId && type !== 'clientDisconnected') {
+    const existing = state.players.find(p => p.clientId === clientId);
+    if (existing && !existing.connected) {
+      existing.connected = true;
+      renderTV();
+      broadcastState();
+    }
+  }
+
+  if (type === 'ping' || type === 'reconnect') {
+    return;
+  } else if (type === 'join') {
     const name = String(msg.name || '').trim().slice(0, 18) || 'Player';
     const pref = msg.preferSlot as number | undefined;
     // Reconnect existing slot?
@@ -495,7 +503,9 @@ function renderTV(): void {
       : 'Waiting for Phone...';
     document.getElementById('lobbyP0Status')!.textContent = state.players[0].connected
       ? '✅ Connected'
-      : 'Scan QR code to join';
+      : state.players[0].clientId
+        ? '🔄 Reconnecting...'
+        : 'Scan QR code to join';
 
     document.getElementById('lobbyP1Name')!.textContent = state.players[1].isBot
       ? '🤖 Smart Bot'
@@ -506,7 +516,9 @@ function renderTV(): void {
       ? 'Ready to battle (or scan 2nd phone)'
       : state.players[1].connected
         ? '✅ Connected'
-        : 'Scan QR code to join as Blue';
+        : state.players[1].clientId
+          ? '🔄 Reconnecting...'
+          : 'Scan QR code to join as Blue';
 
     document.getElementById('modeBotBtn')!.classList.toggle('active', state.mode === 'bot');
     document.getElementById('mode2pBtn')!.classList.toggle('active', state.mode === '2p');
@@ -523,11 +535,11 @@ function renderTV(): void {
       startBtn.textContent = '📱 Scan QR Code with 1 Phone to Start';
     } else {
       const count =
-        (state.players[0].connected && state.players[0].clientId ? 1 : 0) +
-        (state.players[1].connected && state.players[1].clientId ? 1 : 0);
+        (state.players[0].clientId ? 1 : 0) +
+        (state.players[1].clientId ? 1 : 0);
       startBtn.textContent = count === 0
         ? '📱 Scan QR Code with 2 Phones to Start'
-        : '📱 Waiting for 2nd Phone (1/2 Connected)...';
+        : '📱 Waiting for 2nd Phone (1/2 Joined)...';
     }
     return;
   }

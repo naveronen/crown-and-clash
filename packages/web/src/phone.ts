@@ -40,6 +40,8 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
+let pingTimer: number | null = null;
+
 function connectWs(): void {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws?role=phone&clientId=${encodeURIComponent(clientId)}`);
@@ -48,6 +50,10 @@ function connectWs(): void {
       const name = (document.getElementById('nameInput') as HTMLInputElement).value.trim() || 'Player';
       sendMsg({ type: 'join', name, preferSlot });
     }
+    if (pingTimer) window.clearInterval(pingTimer);
+    pingTimer = window.setInterval(() => {
+      if (joined) sendMsg({ type: 'ping' });
+    }, 10000);
   };
   ws.onmessage = ev => {
     try {
@@ -56,7 +62,12 @@ function connectWs(): void {
         state = msg.state;
         const found = state.players.find(p => p.clientId === clientId);
         mySlot = found ? found.idx : null;
-        if (mySlot !== null) joined = true;
+        if (mySlot !== null) {
+          joined = true;
+          if (!found!.connected) {
+            sendMsg({ type: 'reconnect' });
+          }
+        }
         if (state.turn !== mySlot || state.animating) {
           selected = null;
           pendingAttack = null;
@@ -67,8 +78,18 @@ function connectWs(): void {
       // ignore malformed
     }
   };
-  ws.onclose = () => window.setTimeout(connectWs, 1500);
+  ws.onclose = () => {
+    if (pingTimer) { window.clearInterval(pingTimer); pingTimer = null; }
+    window.setTimeout(connectWs, 1500);
+  };
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && joined) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) connectWs();
+    else sendMsg({ type: 'reconnect' });
+  }
+});
 
 function renderPhone(): void {
   const joinView = document.getElementById('joinView')!;
@@ -98,8 +119,8 @@ function renderPhone(): void {
 
     const pStartBtn = document.getElementById('pStartBtn') as HTMLButtonElement;
     const ready = state.mode === 'bot'
-      ? Boolean(state.players[0].connected && state.players[0].clientId)
-      : Boolean(state.players[0].connected && state.players[0].clientId && state.players[1].connected && state.players[1].clientId);
+      ? Boolean(state.players[0].clientId)
+      : Boolean(state.players[0].clientId && state.players[1].clientId);
     pStartBtn.disabled = !ready;
     pStartBtn.textContent = ready
       ? '⚔️ Start Battle on TV'
