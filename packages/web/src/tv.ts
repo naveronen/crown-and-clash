@@ -99,7 +99,21 @@ function setTimeControl(sec: TimeControlSec): void {
   broadcastState();
 }
 
+function canStartGame(): boolean {
+  if (state.mode === 'bot') {
+    return Boolean(state.players[0].connected && state.players[0].clientId);
+  }
+  return Boolean(
+    state.players[0].connected && state.players[0].clientId &&
+    state.players[1].connected && state.players[1].clientId
+  );
+}
+
 function startGame(): void {
+  if (!canStartGame()) {
+    SFX.tap();
+    return;
+  }
   if (botTimer) { window.clearTimeout(botTimer); botTimer = null; }
   if (clockTimer) { window.clearInterval(clockTimer); clockTimer = null; }
   arena.stop();
@@ -499,6 +513,22 @@ function renderTV(): void {
     document.getElementById('time0Btn')!.classList.toggle('active', state.timeLimitSec === 0);
     document.getElementById('time300Btn')!.classList.toggle('active', state.timeLimitSec === 300);
     document.getElementById('time1200Btn')!.classList.toggle('active', state.timeLimitSec === 1200);
+
+    const startBtn = document.getElementById('startGameBtn') as HTMLButtonElement;
+    const ready = canStartGame();
+    startBtn.disabled = !ready;
+    if (ready) {
+      startBtn.textContent = '⚔️ Start Battle';
+    } else if (state.mode === 'bot') {
+      startBtn.textContent = '📱 Scan QR Code with 1 Phone to Start';
+    } else {
+      const count =
+        (state.players[0].connected && state.players[0].clientId ? 1 : 0) +
+        (state.players[1].connected && state.players[1].clientId ? 1 : 0);
+      startBtn.textContent = count === 0
+        ? '📱 Scan QR Code with 2 Phones to Start'
+        : '📱 Waiting for 2nd Phone (1/2 Connected)...';
+    }
     return;
   }
 

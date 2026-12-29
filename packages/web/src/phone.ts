@@ -95,6 +95,17 @@ function renderPhone(): void {
     document.getElementById('pTime0')!.classList.toggle('active', state.timeLimitSec === 0);
     document.getElementById('pTime300')!.classList.toggle('active', state.timeLimitSec === 300);
     document.getElementById('pTime1200')!.classList.toggle('active', state.timeLimitSec === 1200);
+
+    const pStartBtn = document.getElementById('pStartBtn') as HTMLButtonElement;
+    const ready = state.mode === 'bot'
+      ? Boolean(state.players[0].connected && state.players[0].clientId)
+      : Boolean(state.players[0].connected && state.players[0].clientId && state.players[1].connected && state.players[1].clientId);
+    pStartBtn.disabled = !ready;
+    pStartBtn.textContent = ready
+      ? '⚔️ Start Battle on TV'
+      : state.mode === '2p'
+        ? '📱 Waiting for 2nd Phone to Join...'
+        : '📱 Waiting for Red Player Phone...';
     return;
   }
 
