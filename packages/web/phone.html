@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Crown &amp; Clash — Phone Controller</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100vh;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    .hidden { display: none !important; }
+
+    /* JOIN / LOBBY */
+    .card {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 18px;
+    }
+    #joinView, #lobbyView {
+      max-width: 460px;
+      margin: 24px auto;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .title { font-size: 24px; font-weight: 900; color: #facc15; text-align: center; }
+    .sub { font-size: 13px; color: #94a3b8; text-align: center; margin-top: 4px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: #facc15; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .opt-btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opt-btn.active {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.18);
+      color: #fef08a;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    /* GAME VIEW — BOARD + SIDE PERCENTAGES PANEL */
+    #gameView {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #111827;
+      border: 2px solid #334155;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .top-strip.my-turn { border-color: #22c55e; box-shadow: 0 0 14px rgba(34, 197, 94, 0.3); }
+    .clocks-row { display: flex; gap: 6px; font-variant-numeric: tabular-nums; font-size: 12px; }
+    .clk-pill {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .clk-pill.danger { border-color: #ef4444; color: #f87171; }
+
+    /* Side-by-side layout: Board on left, Percentages on right! */
+    .play-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(175px, 0.85fr);
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 540px) {
+      .play-layout {
+        grid-template-columns: minmax(0, 1.45fr) minmax(132px, 0.75fr);
+        gap: 8px;
+      }
+    }
+
+    #boardGrid {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(7, 1fr);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      background: #1c1917;
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sq-light { background: rgba(232, 217, 192, 0.22); }
+    .sq-dark { background: rgba(120, 96, 70, 0.28); }
+    .sq-throne {
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.36), rgba(180, 120, 20, 0.2));
+      box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.7);
+    }
+    .sq-selected {
+      box-shadow: inset 0 0 0 3px #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.26) !important;
+    }
+    .sq-move::after {
+      content: '';
+      width: 30%;
+      height: 30%;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+    .sq-attack {
+      box-shadow: inset 0 0 0 3px #f43f5e !important;
+      background: rgba(244, 63, 94, 0.28) !important;
+    }
+    .piece-token {
+      width: 80%;
+      height: 80%;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(16px, 4.4vw, 28px);
+      line-height: 1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+    .piece-p0 { background: linear-gradient(145deg, #f87171, #b91c1c); border: 2px solid #fef2f2; }
+    .piece-p1 { background: linear-gradient(145deg, #60a5fa, #1d4ed8); border: 2px solid #eff6ff; }
+    .odds-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      font-size: clamp(9px, 2.2vw, 12px);
+      font-weight: 900;
+      padding: 1px 3px;
+      border-radius: 5px;
+      color: #fff;
+      line-height: 1.1;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    /* SIDE PERCENTAGES & ATTACK PANEL */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-box {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .pct-big {
+      font-size: 26px;
+      font-weight: 900;
+      text-align: center;
+      margin: 4px 0;
+    }
+    .attack-btn {
+      width: 100%;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: none;
+      background: #e11d48;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .cancel-btn {
+      width: 100%;
+      padding: 7px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+    .chart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      background: #1e293b;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .chart-pct { color: #facc15; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <!-- STEP 1: JOIN -->
+  <div id="joinView">
+    <div class="card">
+      <div class="title">⚔️ Crown &amp; Clash</div>
+      <div class="sub">Phone Touch Controller • Connected to TV</div>
+      <div style="margin-top:16px;">
+        <label class="label">Your Name</label>
+        <input id="nameInput" type="text" maxlength="16" placeholder="e.g. Sir Alex" />
+      </div>
+      <div style="margin-top:14px;">
+        <label class="label">Kingdom Side</label>
+        <div class="btn-row">
+          <button id="sideRedBtn" class="opt-btn active">🔴 Red</button>
+          <button id="sideBlueBtn" class="opt-btn">🔵 Blue</button>
+        </div>
+      </div>
+      <button id="joinBtn" class="primary-btn" style="margin-top:16px;">Join TV Game</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: LOBBY CONTROLS -->
+  <div id="lobbyView" class="hidden">
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="title">⚔️ Ready on TV!</div>
+      <div id="lobbySlotInfo" class="sub">Joined as Red Kingdom</div>
+
+      <div>
+        <label class="label">Game Mode</label>
+        <div class="btn-row">
+          <button id="pModeBot" class="opt-btn active">🤖 vs. Smart Bot</button>
+          <button id="pMode2p" class="opt-btn">👥 2 Players</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="label">Time Control (Per Player)</label>
+        <div class="btn-row">
+          <button id="pTime0" class="opt-btn active">∞ No Limit</button>
+          <button id="pTime300" class="opt-btn">⏱️ 5 Min</button>
+          <button id="pTime1200" class="opt-btn">⏱️ 20 Min</button>
+        </div>
+      </div>
+
+      <button id="pStartBtn" class="primary-btn">⚔️ Start Battle on TV</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: IN-GAME BOARD + SIDE PERCENTAGES -->
+  <div id="gameView" class="hidden">
+    <div id="topStrip" class="top-strip">
+      <div id="turnBanner">🔴 Your Turn!</div>
+      <div class="clocks-row">
+        <span id="p0Clk" class="clk-pill">🔴 00:00</span>
+        <span id="p1Clk" class="clk-pill">🔵 00:00</span>
+      </div>
+    </div>
+
+    <div class="play-layout">
+      <!-- Interactive 7x7 Touch Board -->
+      <div>
+        <div id="boardGrid"></div>
+      </div>
+
+      <!-- Side Percentages & Attack Panel -->
+      <div class="side-panel">
+        <div id="attackBox" class="side-box">
+          <span class="label">Selected &amp; Odds</span>
+          <div id="attackInfo" style="font-size:12px;color:#cbd5e1;line-height:1.4;">
+            Tap one of your pieces to see moves &amp; win %.
+          </div>
+          <div id="attackPct" class="pct-big hidden"></div>
+          <div id="attackDetail" style="font-size:11px;color:#94a3b8;text-align:center;" class="hidden"></div>
+          <button id="confirmAtkBtn" class="attack-btn hidden">⚔️ Launch Attack</button>
+          <button id="cancelAtkBtn" class="cancel-btn hidden">Cancel</button>
+        </div>
+
+        <div class="side-box">
+          <span class="label">Matchup Percentages</span>
+          <div class="chart-row"><span>🐴 &gt; 🏹</span><span class="chart-pct">75%</span></div>
+          <div class="chart-row"><span>🏹 &gt; 🛡️</span><span class="chart-pct">75%</span></div>
+          <div class="chart-row"><span>🛡️ &gt; 🐴</span><span class="chart-pct">75%</span></div>
+          <div class="chart-row"><span>🏹 &gt; 🐉</span><span class="chart-pct">65%</span></div>
+          <div class="chart-row"><span>🐉 &gt; ⚔️</span><span class="chart-pct">82%</span></div>
+          <div class="chart-row"><span>🐉 &gt; 🐴/🛡️</span><span class="chart-pct">68%</span></div>
+          <div style="font-size:10px;color:#94a3b8;margin-top:6px;line-height:1.35;">
+            +10% Attack • +10% ⭐ Throne
+          </div>
+        </div>
+
+        <button id="phoneRematchBtn" class="primary-btn hidden" style="padding:10px;font-size:13px;">⚔️ Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/phone.ts"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "@crown-and-clash/server",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

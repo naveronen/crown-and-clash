@@ -1,0 +1,18 @@
+{
+  "name": "crown-and-clash",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm --workspace=@crown-and-clash/engine test",
+    "build:web": "npm --workspace=@crown-and-clash/engine run build && npm --workspace=@crown-and-clash/web run build",
+    "sync:android": "npm run build:web && node scripts/sync-android-assets.mjs",
+    "dev": "npm --workspace=@crown-and-clash/engine run build && npm --workspace=@crown-and-clash/web run build && npm --workspace=@crown-and-clash/server run start",
+    "apk:debug": "npm run sync:android && gradle -p android-tv assembleDebug"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

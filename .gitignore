@@ -1,0 +1,9 @@
+node_modules/
+dist/
+android-tv/.gradle/
+android-tv/build/
+android-tv/app/build/
+android-tv/app/src/main/assets/web/
+android-tv/release.keystore
+*.log
+.DS_Store
